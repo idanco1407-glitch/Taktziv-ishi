@@ -22,11 +22,15 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('month')
   const [month, setMonth] = useState(currentMonth())
   const [editing, setEditing] = useState<Partial<Txn> | null>(null)
+  const [recovering, setRecovering] = useState(false)
 
   useEffect(() => {
     applyTheme()
     supabase.auth.getSession().then(({ data }) => setSession(data.session))
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
+    const { data } = supabase.auth.onAuthStateChange((e, s) => {
+      if (e === 'PASSWORD_RECOVERY') setRecovering(true)
+      setSession(s)
+    })
     return () => data.subscription.unsubscribe()
   }, [])
 
@@ -47,6 +51,7 @@ export default function App() {
 
   if (session === undefined) return <div className="splash">תקציב אישי</div>
   if (!session) return <Login />
+  if (recovering) return <Login recovery onDone={() => setRecovering(false)} />
   if (locked) return <LockScreen onUnlock={() => { setLocked(false); void syncNow() }} />
 
   return (
