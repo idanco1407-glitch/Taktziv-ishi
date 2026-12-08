@@ -60,6 +60,7 @@ async function syncOnce() {
   try {
     for (const t of TABLES) await push(t, user.id)
     for (const t of TABLES) await pull(t, user.id)
+    await kvSet(`synced:${user.id}`, '1')
     set({ status: 'idle', lastSync: new Date().toISOString() })
   } catch (e) {
     set({ status: navigator.onLine ? 'error' : 'offline', error: String((e as Error)?.message ?? e) })
@@ -134,6 +135,13 @@ export function startAutoSync() {
   })
   setInterval(() => void syncNow(), 60_000)
   void syncNow()
+}
+
+/** True once this device has pulled the account's data at least once. */
+export async function hasSynced(userId: string) {
+  if (await kvGet(`synced:${userId}`)) return true
+  await syncNow()
+  return !!(await kvGet(`synced:${userId}`))
 }
 
 /** Wipe local data (on sign-out). */

@@ -1,5 +1,5 @@
 import { db } from './db'
-import { scheduleSync } from './sync'
+import { hasSynced, scheduleSync } from './sync'
 import { supabase } from './supabase'
 import type { Category, Kind, MonthBudget, MonthMeta, TableName, Txn } from './types'
 
@@ -22,8 +22,11 @@ export const monthName = (month: string) => MONTH_NAMES[+month.slice(5, 7) - 1]
 export const monthLabel = (month: string) => `${monthName(month)} ${month.slice(0, 4)}`
 export const daysInMonth = (month: string) => new Date(+month.slice(0, 4), +month.slice(5, 7), 0).getDate()
 
-export const ils = (n: number, digits = 0) =>
-  '₪' + (Number.isFinite(n) ? n : 0).toLocaleString('he-IL', { minimumFractionDigits: digits, maximumFractionDigits: 2 })
+export const ils = (n: number, digits = 0) => {
+  const v = Number.isFinite(n) ? n : 0
+  const s = Math.abs(v).toLocaleString('he-IL', { minimumFractionDigits: digits, maximumFractionDigits: 2 })
+  return (v < 0 ? '-₪' : '₪') + s
+}
 
 // ---------- ids ----------
 export const newId = () => crypto.randomUUID()
@@ -67,9 +70,16 @@ export const BUDGETED_KINDS: Kind[] = ['income', 'variable', 'saving', 'investme
  */
 export async function ensureMonth(month: string) {
   const userId = await uid()
+  // Never create month rows before this device has the account's data, or a new
+  // device could overwrite budgets that already exist on the server.
+  if (!(await hasSynced(userId))) return
   const cats = (await db.categories.toArray()).filter((c) => !c.archived && activeIn(c, month))
   const now = currentMonth()
   const today = todayISO()
+  const metaId = await stableId(userId, `mm:${month}`)
+  // Fixed expenses are logged in the current month, and in a past month only the first
+  // time it is opened. A month that already exists keeps what you set (e.g. a paused gym).
+  const logFixed = month === now || (month < now && !(await db.month_meta.get(metaId)))
 
   for (const c of cats) {
     if (BUDGETED_KINDS.includes(c.kind)) {
@@ -88,7 +98,7 @@ export async function ensureMonth(month: string) {
         await save('month_budgets', row)
       }
     }
-    if (c.kind === 'fixed' && month <= now) {
+    if (c.kind === 'fixed' && logFixed && c.default_amount > 0) {
       const day = Math.min(c.day_of_month ?? 1, daysInMonth(month))
       const date = month.slice(0, 8) + pad(day)
       if (date > today) continue
@@ -113,7 +123,6 @@ export async function ensureMonth(month: string) {
     }
   }
 
-  const metaId = await stableId(userId, `mm:${month}`)
   if (!(await db.month_meta.get(metaId))) {
     const meta: MonthMeta = {
       id: metaId,
