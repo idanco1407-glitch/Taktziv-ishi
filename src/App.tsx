@@ -5,6 +5,7 @@ import { startAutoSync, syncNow } from './lib/sync'
 import { lockEnabled, lockTimeoutMin } from './lib/lock'
 import { currentMonth } from './lib/model'
 import { applyTheme } from './lib/theme'
+import { watchAlerts } from './lib/notify'
 import Login from './screens/Login'
 import LockScreen from './screens/LockScreen'
 import MonthView from './screens/MonthView'
@@ -31,7 +32,10 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    if (session) startAutoSync()
+    if (session) {
+      startAutoSync()
+      watchAlerts()
+    }
   }, [session])
 
   // Re-lock after the app has been in the background for a while.

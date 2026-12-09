@@ -15,6 +15,7 @@ import {
   setPin,
 } from '../lib/lock'
 import { CategoryLists } from '../components/CategoryEditor'
+import { disableNotify, enableNotify, notifyEnabled, notifySupported, showNotification } from '../lib/notify'
 
 export default function Settings() {
   const cats = useCategories()
@@ -24,6 +25,7 @@ export default function Settings() {
   const [bioOk, setBioOk] = useState(false)
   const [email, setEmail] = useState('')
   const [timeout, setTimeoutMin] = useState(lockTimeoutMin())
+  const [notify, setNotify] = useState(notifyEnabled())
 
   useEffect(() => {
     void biometricAvailable().then(setBioOk)
@@ -66,18 +68,48 @@ export default function Settings() {
       <p className="muted">כמו ״קובץ נתונים״ בגיליון: מה שמוגדר כאן מופיע בכל חודש. לחיצה על שורה לעריכה.</p>
       <CategoryLists cats={cats} />
 
+      <h2>התראות</h2>
+      <section className="card">
+        <div className="tr">
+          <span>התראה כשקטגוריה מגיעה ל־80% ול־100% מהתקציב</span>
+          <span />
+          {notifySupported() ? (
+            <button
+              onClick={async () => {
+                if (notify) {
+                  disableNotify()
+                  setNotify(false)
+                } else if (await enableNotify()) setNotify(true)
+                else alert('הדפדפן לא אישר התראות. אפשר לאשר בהגדרות האתר בכרום (סמל המנעול ליד הכתובת).')
+              }}
+            >
+              {notify ? 'כיבוי' : 'הפעלה'}
+            </button>
+          ) : (
+            <small className="muted">לא נתמך כאן</small>
+          )}
+        </div>
+        {notify && (
+          <div className="tr">
+            <span className="muted small">ההתראות מגיעות כשהאפליקציה פתוחה או ברקע. בטלפון כדאי להתקין אותה למסך הבית.</span>
+            <span />
+            <button onClick={() => void showNotification('תקציב אישי', 'ככה תיראה התראה על התקציב.', 'test')}>בדיקה</button>
+          </div>
+        )}
+      </section>
+
       <h2>אבטחה ותצוגה</h2>
       <section className="card">
         <div className="tr">
           <span>נעילה בקוד</span>
           <span />
-          <button onClick={togglePin}>{lock ? 'כבוי' : 'הפעלה'}</button>
+          <button onClick={togglePin}>{lock ? 'כיבוי' : 'הפעלה'}</button>
         </div>
         {lock && bioOk && (
           <div className="tr">
             <span>פתיחה בטביעת אצבע</span>
             <span />
-            <button onClick={toggleBio}>{bio ? 'כבוי' : 'הפעלה'}</button>
+            <button onClick={toggleBio}>{bio ? 'כיבוי' : 'הפעלה'}</button>
           </div>
         )}
         {lock && (

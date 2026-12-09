@@ -5,12 +5,14 @@ import { addMonths, currentMonth, ensureMonth, ils, monthLabel, patch, summarize
 import { KIND_LABEL, type Kind, type Txn } from '../lib/types'
 import { db } from '../lib/db'
 import { Bar, EditableAmount, Stat } from '../components/Bits'
+import { budgetAlerts, forecastMonth } from '../lib/insights'
 
 const COLORS = ['#5b8def', '#f2994a', '#27ae60', '#9b51e0', '#eb5757']
 
 export default function MonthView({ month, setMonth, onEdit }: { month: string; setMonth: (m: string) => void; onEdit: (t: Partial<Txn>) => void }) {
   const cats = useCategories()
   const { budgets, txns, metas } = useRange(month, month)
+  const hist = useRange(addMonths(month, -3), addMonths(month, -1))
   const [logFilter, setLogFilter] = useState<Kind | 'all'>('all')
 
   useEffect(() => {
@@ -24,6 +26,8 @@ export default function MonthView({ month, setMonth, onEdit }: { month: string; 
 
   const s = useMemo(() => summarize(month, cats, budgets, txns), [month, cats, budgets, txns])
   const meta = metas[0]
+  const alerts = useMemo(() => budgetAlerts(s), [s])
+  const fc = useMemo(() => forecastMonth(month, cats, s, hist, meta), [month, cats, s, hist.budgets, hist.txns, hist.metas, meta])
   const catById = useMemo(() => new Map(cats.map((c) => [c.id, c])), [cats])
   const budgetRow = (catId: string) => budgets.find((b) => b.category_id === catId)
 
@@ -117,6 +121,90 @@ export default function MonthView({ month, setMonth, onEdit }: { month: string; 
         <Stat label="נשאר החודש" value={s.balance} tone="auto" />
         <Stat label="נשאר לתקצב" value={s.leftToBudget} tone="auto" />
       </div>
+
+      {alerts.length > 0 && (
+        <section className="card alerts">
+          <h3>שים לב לתקציב</h3>
+          {alerts.map((a) => (
+            <div key={a.key} className={`alert ${a.level}`}>
+              <div className="alert-head">
+                <span>{a.level === 'over' ? '🔴' : '🟡'} {a.name}</span>
+                <span className="muted small">
+                  {ils(a.actual)} מתוך {ils(a.budget)}
+                </span>
+              </div>
+              <small className={a.level === 'over' ? 'neg' : 'muted'}>
+                {a.level === 'over' ? `חריגה של ${ils(a.actual - a.budget)}` : `${Math.floor(a.pct)}% נוצל, נשארו ${ils(a.budget - a.actual)}`}
+              </small>
+              <Bar value={a.actual} max={a.budget} />
+            </div>
+          ))}
+        </section>
+      )}
+
+      {fc && (
+        <section className="card forecast">
+          <div className="card-head">
+            <h3>תחזית לסוף החודש</h3>
+            <small className="muted">
+              יום {fc.day} מתוך {fc.days}
+            </small>
+          </div>
+          <div className="tbl">
+            <div className="tr">
+              <span>הוצאות משתנות</span>
+              <span className="muted small">עד היום {ils(fc.variableActual)}</span>
+              <span className={fc.variableBudget > 0 && fc.variableProjected > fc.variableBudget ? 'neg' : ''}>~{ils(fc.variableProjected)}</span>
+            </div>
+            {fc.variableBudget > 0 && (
+              <div className="tr">
+                <span>תקציב משתנות</span>
+                <span />
+                <span>{ils(fc.variableBudget)}</span>
+              </div>
+            )}
+            {fc.fixedRemaining > 0 && (
+              <div className="tr">
+                <span>קבועות שעוד ירדו</span>
+                <span />
+                <span>{ils(fc.fixedRemaining)}</span>
+              </div>
+            )}
+            {fc.plannedOut > 0 && (
+              <div className="tr">
+                <span>חיסכון, השקעות והלוואות שעוד מתוכננים</span>
+                <span />
+                <span>{ils(fc.plannedOut)}</span>
+              </div>
+            )}
+            <div className="tr total">
+              <span>יישאר בסוף החודש</span>
+              <span />
+              <span className={fc.balanceProjected < 0 ? 'neg' : 'pos'}>~{ils(fc.balanceProjected)}</span>
+            </div>
+            {fc.bankProjected != null && (
+              <div className="tr">
+                <span>עו״ש צפוי בסוף החודש</span>
+                <span />
+                <span className={fc.bankProjected < 0 ? 'neg' : ''}>~{ils(fc.bankProjected)}</span>
+              </div>
+            )}
+          </div>
+          {fc.atRisk.length > 0 && (
+            <div className="atrisk">
+              <small className="muted">בקצב הנוכחי צפויות לחרוג:</small>
+              {fc.atRisk.map((r) => (
+                <div key={r.cat.id} className="tr">
+                  <span>{r.cat.name}</span>
+                  <span className="muted small">תקציב {ils(r.budget)}</span>
+                  <span className="neg">~{ils(r.projected)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          <small className="muted">לפי קצב ההוצאות החודש וממוצע שלושת החודשים הקודמים. קבועות, חיסכון והלוואות לפי התקציב.</small>
+        </section>
+      )}
 
       <section className="card">
         <h3>מבט על</h3>

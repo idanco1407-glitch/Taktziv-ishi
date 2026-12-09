@@ -135,3 +135,11 @@ main { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
 .keypad button { height: 72px; border-radius: 50%; font-size: 26px; }
 .shake { animation: shake .3s; color: var(--neg); }
 @keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+
+.alerts { display: flex; flex-direction: column; gap: 10px; border-color: var(--warn); }
+.alerts h3 { margin: 0; }
+.alert { display: flex; flex-direction: column; gap: 4px; }
+.alert-head { display: flex; justify-content: space-between; gap: 8px; }
+.forecast { display: flex; flex-direction: column; gap: 6px; }
+.forecast .card-head { margin-bottom: 0; }
+.atrisk { margin-top: 6px; }
