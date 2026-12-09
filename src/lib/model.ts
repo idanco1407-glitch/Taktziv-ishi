@@ -219,7 +219,7 @@ export function summarize(month: string, cats: Category[], budgets: MonthBudget[
     actual,
     totalOut,
     totalBudgetOut,
-    leftToBudget: incomeEstimated - totalBudgetOut,
+    leftToBudget: incomeActual - totalBudgetOut,
     balance: incomeActual - totalOut,
     uncategorized,
     txns: live,
