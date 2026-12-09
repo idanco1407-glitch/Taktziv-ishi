@@ -15,6 +15,7 @@ import {
   setPin,
 } from '../lib/lock'
 import { CategoryLists } from '../components/CategoryEditor'
+import AutoEntry from '../components/AutoEntry'
 import { disableNotify, enableNotify, notifyEnabled, notifySupported, showNotification } from '../lib/notify'
 
 export default function Settings() {
@@ -67,6 +68,9 @@ export default function Settings() {
       <h2>הגדרות תקציב</h2>
       <p className="muted">כמו ״קובץ נתונים״ בגיליון: מה שמוגדר כאן מופיע בכל חודש. לחיצה על שורה לעריכה.</p>
       <CategoryLists cats={cats} />
+
+      <h2>קליטה אוטומטית</h2>
+      <AutoEntry />
 
       <h2>התראות</h2>
       <section className="card">

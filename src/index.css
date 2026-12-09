@@ -155,3 +155,22 @@ main { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
 .sim { display: flex; flex-direction: column; gap: 10px; }
 .sim h3, .sim p { margin: 0; }
 .sim-result { background: var(--chip); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+
+.pend { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.pend:last-child { border-bottom: none; }
+.pend-main { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.pend .actions button { font-size: 13px; padding: 6px 10px; }
+.warn-text { color: var(--warn); display: block; }
+
+.auto .howto { display: flex; flex-direction: column; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.auto .howto p, .auto .howto ol { margin: 0; }
+.auto .howto ol { padding-inline-start: 20px; display: flex; flex-direction: column; gap: 4px; }
+.auto a { color: var(--accent); }
+.filepick input { padding: 14px; }
+.imp-list { display: flex; flex-direction: column; overflow-y: auto; }
+.imp-row { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.imp-row.off { opacity: .55; }
+.imp-row > input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+.imp-main { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.imp-top { display: flex; justify-content: space-between; gap: 8px; }
+.imp-main select { padding: 6px 8px; font-size: 14px; }

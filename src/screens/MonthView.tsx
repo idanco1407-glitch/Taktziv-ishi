@@ -6,6 +6,7 @@ import { KIND_LABEL, type Kind, type Txn } from '../lib/types'
 import { db } from '../lib/db'
 import { Bar, EditableAmount, Stat } from '../components/Bits'
 import { budgetAlerts, forecastMonth } from '../lib/insights'
+import PendingList from '../components/PendingList'
 
 const LOG_PREVIEW = 5
 const COLORS = ['#5b8def', '#f2994a', '#27ae60', '#9b51e0', '#eb5757']
@@ -89,7 +90,6 @@ export default function MonthView({ month, setMonth, onEdit }: { month: string; 
     .filter((t) => logFilter === 'all' || catById.get(t.category_id ?? '')?.kind === logFilter)
     .sort((a, b) => b.date.localeCompare(a.date))
 
-  const pending = txns.filter((t) => t.status === 'pending')
 
   return (
     <div className="month">
@@ -103,18 +103,7 @@ export default function MonthView({ month, setMonth, onEdit }: { month: string; 
         <section className="card note">אין עדיין קטגוריות. עבור ל״הגדרות״ כדי להגדיר את התקציב, או חכה לייבוא נתוני 2026.</section>
       )}
 
-      {pending.length > 0 && (
-        <section className="card pending">
-          <h3>ממתינות לאישור ({pending.length})</h3>
-          {pending.map((t) => (
-            <div key={t.id} className="tr click" onClick={() => onEdit(t)}>
-              <span>{t.merchant ?? t.note ?? 'תנועה'}</span>
-              <span>{t.date.slice(8, 10)}/{t.date.slice(5, 7)}</span>
-              <span>{ils(t.amount)}</span>
-            </div>
-          ))}
-        </section>
-      )}
+      <PendingList onEdit={onEdit} />
 
       <div className="stats">
         <Stat label="הכנסות משוערות" value={s.incomeEstimated} />
