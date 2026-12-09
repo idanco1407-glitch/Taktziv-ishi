@@ -10,7 +10,7 @@
   --warn: #e0a020;
   --bar: #93c47d;
   --chip: #eef1f5;
-  font-family: system-ui, -apple-system, 'Segoe UI', 'Heebo', 'Rubik', Arial, sans-serif;
+  font-family: 'Heebo', system-ui, -apple-system, 'Segoe UI', 'Rubik', Arial, sans-serif;
   color: var(--text);
   background: var(--bg);
   -webkit-text-size-adjust: 100%;
@@ -61,7 +61,7 @@ main { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
 
 .tabbar { position: fixed; bottom: 0; inset-inline: 0; display: flex; justify-content: center; gap: 4px; background: var(--card); border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); z-index: 6; }
 .tabbar button { flex: 1; max-width: 200px; display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: none; font-size: 12px; color: var(--muted); }
-.tabbar button span { font-size: 20px; }
+.tabbar button svg { display: block; }
 .tabbar button.on { color: var(--accent); font-weight: 600; }
 .fab { position: fixed; inset-inline-start: max(16px, calc(50% - 360px)); bottom: calc(76px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 30px; line-height: 1; border: none; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); z-index: 7; }
 
@@ -106,6 +106,7 @@ main { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
 .chips button { white-space: nowrap; font-size: 13px; padding: 5px 12px; border-radius: 20px; }
 .chips button.on { background: var(--accent); color: #fff; border-color: transparent; }
 .log { display: flex; flex-direction: column; }
+.more { width: 100%; min-height: 44px; margin-top: 6px; font-weight: 600; }
 .logrow { display: flex; justify-content: space-between; align-items: center; padding: 10px 2px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 
 .scroll-x { overflow-x: auto; }

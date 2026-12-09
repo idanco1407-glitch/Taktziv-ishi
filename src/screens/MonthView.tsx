@@ -7,6 +7,7 @@ import { db } from '../lib/db'
 import { Bar, EditableAmount, Stat } from '../components/Bits'
 import { budgetAlerts, forecastMonth } from '../lib/insights'
 
+const LOG_PREVIEW = 5
 const COLORS = ['#5b8def', '#f2994a', '#27ae60', '#9b51e0', '#eb5757']
 
 export default function MonthView({ month, setMonth, onEdit }: { month: string; setMonth: (m: string) => void; onEdit: (t: Partial<Txn>) => void }) {
@@ -14,6 +15,7 @@ export default function MonthView({ month, setMonth, onEdit }: { month: string; 
   const { budgets, txns, metas } = useRange(month, month)
   const hist = useRange(addMonths(month, -3), addMonths(month, -1))
   const [logFilter, setLogFilter] = useState<Kind | 'all'>('all')
+  const [showAllLog, setShowAllLog] = useState(false)
 
   useEffect(() => {
     // Open the month like a new tab in the sheet: current, past, or up to a year ahead.
@@ -122,6 +124,44 @@ export default function MonthView({ month, setMonth, onEdit }: { month: string; 
         <Stat label="נשאר לתקצב" value={s.leftToBudget} tone="auto" />
       </div>
 
+      <section className="card">
+        <h3>מבט על</h3>
+        <div className="overview">
+          <div className="tbl">
+            <div className="tr th">
+              <span />
+              <span>תוקצב</span>
+              <span>בפועל</span>
+            </div>
+            {overview.map((o, i) => (
+              <div key={o.name} className="tr">
+                <span>
+                  <i className="dot" style={{ background: COLORS[i] }} />
+                  {o.name}
+                </span>
+                <span>{ils(o.budget)}</span>
+                <span className={o.budget > 0 && o.actual > o.budget ? 'neg' : ''}>{ils(o.actual)}</span>
+              </div>
+            ))}
+          </div>
+          <div className="chart donut" dir="ltr">
+            <ResponsiveContainer width="100%" height={180}>
+              <PieChart>
+                <Pie data={overview.filter((o) => o.actual > 0)} dataKey="actual" nameKey="name" innerRadius="60%" outerRadius="95%" stroke="none" isAnimationActive={false}>
+                  {overview
+                    .map((o, i) => ({ o, i }))
+                    .filter(({ o }) => o.actual > 0)
+                    .map(({ i }) => (
+                      <Cell key={i} fill={COLORS[i]} />
+                    ))}
+                </Pie>
+                <Tooltip formatter={(v) => ils(Number(v))} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </section>
+
       {alerts.length > 0 && (
         <section className="card alerts">
           <h3>שים לב לתקציב</h3>
@@ -139,6 +179,80 @@ export default function MonthView({ month, setMonth, onEdit }: { month: string; 
               <Bar value={a.actual} max={a.budget} />
             </div>
           ))}
+        </section>
+      )}
+
+      <section className="card">
+        <h3>מעקב הוצאות</h3>
+        <div className="chips">
+          {(['all', 'variable', 'fixed', 'income', 'saving', 'investment', 'debt'] as const).map((k) => (
+            <button key={k} className={logFilter === k ? 'on' : ''} onClick={() => setLogFilter(k)}>
+              {k === 'all' ? 'הכל' : KIND_LABEL[k]}
+            </button>
+          ))}
+        </div>
+        {log.length === 0 && <p className="muted">אין תנועות.</p>}
+        <div className="log">
+          {(showAllLog ? log : log.slice(0, LOG_PREVIEW)).map((t) => {
+            const c = catById.get(t.category_id ?? '')
+            return (
+              <div key={t.id} className="logrow click" onClick={() => onEdit(t)}>
+                <div>
+                  <div>{c?.name ?? 'ללא קטגוריה'}</div>
+                  <small className="muted">
+                    {t.date.slice(8, 10)}/{t.date.slice(5, 7)}
+                    {t.note ? ` · ${t.note}` : ''}
+                    {t.source === 'fixed' ? ' · קבוע' : ''}
+                  </small>
+                </div>
+                <div className={c?.kind === 'income' ? 'pos' : ''}>{ils(t.amount, 0)}</div>
+              </div>
+            )
+          })}
+        </div>
+        {log.length > LOG_PREVIEW && (
+          <button className="link more" onClick={() => setShowAllLog(!showAllLog)}>
+            {showAllLog ? 'הצג פחות' : `הצג עוד (${log.length - LOG_PREVIEW})`}
+          </button>
+        )}
+      </section>
+
+      {section('variable', ['תקציב', 'בפועל'])}
+      {section('income', ['משוער', 'בפועל'])}
+      {section('fixed', ['סכום', 'נרשם'])}
+      {section('saving', ['תקציב', 'נחסך'])}
+      {section('investment', ['תקציב', 'הושקע'])}
+      {section('debt', ['תשלום חודשי', 'שולם'])}
+
+      {meta && (
+        <section className="card">
+          <h3>מעקב עו״ש</h3>
+          <div className="tbl">
+            <div className="tr">
+              <span>יתרה בתחילת החודש</span>
+              <span />
+              <span>
+                <EditableAmount value={meta.bank_balance} onSave={(n) => void patch('month_meta', meta.id, { bank_balance: n })} placeholder="הזן" />
+              </span>
+            </div>
+            <div className="tr">
+              <span>צפי עו״ש לאחר חיובים</span>
+              <span />
+              <span>{expected == null ? '—' : ils(expected)}</span>
+            </div>
+            <div className="tr">
+              <span>בפועל בסוף החודש</span>
+              <span />
+              <span>
+                <EditableAmount value={meta.bank_actual_end} onSave={(n) => void patch('month_meta', meta.id, { bank_actual_end: n })} placeholder="הזן" />
+              </span>
+            </div>
+            <div className="tr total">
+              <span>הפרש</span>
+              <span />
+              <span>{expected != null && meta.bank_actual_end != null ? ils(meta.bank_actual_end - expected) : '—'}</span>
+            </div>
+          </div>
         </section>
       )}
 
@@ -205,113 +319,6 @@ export default function MonthView({ month, setMonth, onEdit }: { month: string; 
           <small className="muted">לפי קצב ההוצאות החודש וממוצע שלושת החודשים הקודמים. קבועות, חיסכון והלוואות לפי התקציב.</small>
         </section>
       )}
-
-      <section className="card">
-        <h3>מבט על</h3>
-        <div className="overview">
-          <div className="tbl">
-            <div className="tr th">
-              <span />
-              <span>תוקצב</span>
-              <span>בפועל</span>
-            </div>
-            {overview.map((o, i) => (
-              <div key={o.name} className="tr">
-                <span>
-                  <i className="dot" style={{ background: COLORS[i] }} />
-                  {o.name}
-                </span>
-                <span>{ils(o.budget)}</span>
-                <span className={o.budget > 0 && o.actual > o.budget ? 'neg' : ''}>{ils(o.actual)}</span>
-              </div>
-            ))}
-          </div>
-          <div className="chart donut" dir="ltr">
-            <ResponsiveContainer width="100%" height={180}>
-              <PieChart>
-                <Pie data={overview.filter((o) => o.actual > 0)} dataKey="actual" nameKey="name" innerRadius="60%" outerRadius="95%" stroke="none" isAnimationActive={false}>
-                  {overview
-                    .map((o, i) => ({ o, i }))
-                    .filter(({ o }) => o.actual > 0)
-                    .map(({ i }) => (
-                      <Cell key={i} fill={COLORS[i]} />
-                    ))}
-                </Pie>
-                <Tooltip formatter={(v) => ils(Number(v))} />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </section>
-
-      {section('income', ['משוער', 'בפועל'])}
-      {section('fixed', ['סכום', 'נרשם'])}
-      {section('variable', ['תקציב', 'בפועל'])}
-      {section('saving', ['תקציב', 'נחסך'])}
-      {section('investment', ['תקציב', 'הושקע'])}
-      {section('debt', ['תשלום חודשי', 'שולם'])}
-
-      {meta && (
-        <section className="card">
-          <h3>מעקב עו״ש</h3>
-          <div className="tbl">
-            <div className="tr">
-              <span>יתרה בתחילת החודש</span>
-              <span />
-              <span>
-                <EditableAmount value={meta.bank_balance} onSave={(n) => void patch('month_meta', meta.id, { bank_balance: n })} placeholder="הזן" />
-              </span>
-            </div>
-            <div className="tr">
-              <span>צפי עו״ש לאחר חיובים</span>
-              <span />
-              <span>{expected == null ? '—' : ils(expected)}</span>
-            </div>
-            <div className="tr">
-              <span>בפועל בסוף החודש</span>
-              <span />
-              <span>
-                <EditableAmount value={meta.bank_actual_end} onSave={(n) => void patch('month_meta', meta.id, { bank_actual_end: n })} placeholder="הזן" />
-              </span>
-            </div>
-            <div className="tr total">
-              <span>הפרש</span>
-              <span />
-              <span>{expected != null && meta.bank_actual_end != null ? ils(meta.bank_actual_end - expected) : '—'}</span>
-            </div>
-          </div>
-        </section>
-      )}
-
-      <section className="card">
-        <h3>מעקב הוצאות</h3>
-        <div className="chips">
-          {(['all', 'variable', 'fixed', 'income', 'saving', 'investment', 'debt'] as const).map((k) => (
-            <button key={k} className={logFilter === k ? 'on' : ''} onClick={() => setLogFilter(k)}>
-              {k === 'all' ? 'הכל' : KIND_LABEL[k]}
-            </button>
-          ))}
-        </div>
-        {log.length === 0 && <p className="muted">אין תנועות.</p>}
-        <div className="log">
-          {log.map((t) => {
-            const c = catById.get(t.category_id ?? '')
-            return (
-              <div key={t.id} className="logrow click" onClick={() => onEdit(t)}>
-                <div>
-                  <div>{c?.name ?? 'ללא קטגוריה'}</div>
-                  <small className="muted">
-                    {t.date.slice(8, 10)}/{t.date.slice(5, 7)}
-                    {t.note ? ` · ${t.note}` : ''}
-                    {t.source === 'fixed' ? ' · קבוע' : ''}
-                  </small>
-                </div>
-                <div className={c?.kind === 'income' ? 'pos' : ''}>{ils(t.amount, 0)}</div>
-              </div>
-            )
-          })}
-        </div>
-      </section>
     </div>
   )
 }
