@@ -6,17 +6,21 @@ import { KIND_LABEL, KIND_ORDER, type Txn } from '../lib/types'
 export default function TxnForm({ initial, month, onClose }: { initial: Partial<Txn>; month: string; onClose: () => void }) {
   const cats = useCategories().filter((c) => !c.archived || c.id === initial.category_id)
   const defaultDate = month === currentMonth() ? todayISO() : month
-  const [amount, setAmount] = useState(initial.amount != null ? String(initial.amount) : '')
+  const [amount, setAmount] = useState(initial.amount != null ? String(Math.abs(initial.amount)) : '')
+  const [withdraw, setWithdraw] = useState((initial.amount ?? 0) < 0 || (!initial.id && initial.note === 'משיכה'))
   const [categoryId, setCategoryId] = useState(initial.category_id ?? '')
   const [date, setDate] = useState(initial.date ?? defaultDate)
   const [note, setNote] = useState(initial.note ?? '')
   const [txMonth, setTxMonth] = useState(initial.month ?? monthFromDate(initial.date ?? defaultDate))
   const isNew = !initial.id
+  const kind = cats.find((c) => c.id === categoryId)?.kind
+  const isPot = kind === 'saving' || kind === 'investment'
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
-    const n = Number(amount.replace(/[,₪\s]/g, ''))
-    if (!Number.isFinite(n) || n === 0) return
+    const raw = Number(amount.replace(/[,₪\s]/g, ''))
+    if (!Number.isFinite(raw) || raw === 0) return
+    const n = isPot || withdraw ? (withdraw ? -Math.abs(raw) : Math.abs(raw)) : raw
     const t: Txn = {
       id: initial.id ?? newId(),
       category_id: categoryId || null,
@@ -63,6 +67,16 @@ export default function TxnForm({ initial, month, onClose }: { initial: Partial<
             })}
           </select>
         </label>
+        {(isPot || withdraw) && (
+          <div className="seg">
+            <button type="button" className={!withdraw ? 'on' : ''} onClick={() => setWithdraw(false)}>
+              {isPot ? 'הפקדה' : 'רגיל'}
+            </button>
+            <button type="button" className={withdraw ? 'on' : ''} onClick={() => setWithdraw(true)}>
+              {isPot ? 'משיכה' : 'זיכוי (מינוס)'}
+            </button>
+          </div>
+        )}
         <div className="row2">
           <label>
             תאריך

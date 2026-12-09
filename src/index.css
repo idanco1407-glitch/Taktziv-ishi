@@ -144,3 +144,14 @@ main { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
 .forecast { display: flex; flex-direction: column; gap: 6px; }
 .forecast .card-head { margin-bottom: 0; }
 .atrisk { margin-top: 6px; }
+
+.savings { display: flex; flex-direction: column; gap: 12px; }
+.pot { display: flex; flex-direction: column; gap: 6px; }
+.pot.archived { opacity: .7; }
+.pot .card-head { margin-bottom: 0; }
+.pot p { margin: 0; }
+.pot-balance .big { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pot-facts { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.sim { display: flex; flex-direction: column; gap: 10px; }
+.sim h3, .sim p { margin: 0; }
+.sim-result { background: var(--chip); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }

@@ -11,11 +11,12 @@ import LockScreen from './screens/LockScreen'
 import MonthView from './screens/MonthView'
 import YearView from './screens/YearView'
 import Settings from './screens/Settings'
+import SavingsView from './screens/SavingsView'
 import TxnForm from './components/TxnForm'
 import SyncBadge from './components/SyncBadge'
 import type { Txn } from './lib/types'
 
-type Tab = 'month' | 'year' | 'settings'
+type Tab = 'month' | 'year' | 'savings' | 'settings'
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
@@ -62,6 +63,7 @@ export default function App() {
       <main>
         {tab === 'month' && <MonthView month={month} setMonth={setMonth} onEdit={setEditing} />}
         {tab === 'year' && <YearView year={+month.slice(0, 4)} setYear={(y) => setMonth(`${y}${month.slice(4)}`)} openMonth={(m) => { setMonth(m); setTab('month') }} />}
+        {tab === 'savings' && <SavingsView onEdit={setEditing} />}
         {tab === 'settings' && <Settings />}
       </main>
       {tab === 'month' && (
@@ -75,6 +77,9 @@ export default function App() {
         </button>
         <button className={tab === 'year' ? 'on' : ''} onClick={() => setTab('year')}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7" /></svg>שנה
+        </button>
+        <button className={tab === 'savings' ? 'on' : ''} onClick={() => setTab('savings')}>
+          <span>🐷</span>חיסכון
         </button>
         <button className={tab === 'settings' ? 'on' : ''} onClick={() => setTab('settings')}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" /></svg>הגדרות
