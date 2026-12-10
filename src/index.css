@@ -179,3 +179,9 @@ main { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
 .copy { display: inline-flex; gap: 6px; align-items: center; min-width: 0; }
 .copy code { background: var(--chip); border-radius: 6px; padding: 2px 6px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 190px; }
 .copy button { font-size: 12px; padding: 3px 8px; }
+
+.tr.four { grid-template-columns: 1.3fr 1fr 1fr 1fr; }
+.left { display: flex; flex-direction: column; gap: 12px; }
+.left h3 { margin: 0; }
+.left-row { display: flex; flex-direction: column; gap: 4px; }
+.left-head { display: flex; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }

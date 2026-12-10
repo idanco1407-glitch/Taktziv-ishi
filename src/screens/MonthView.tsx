@@ -50,34 +50,39 @@ export default function MonthView({ month, setMonth, onEdit }: { month: string; 
     const lines = s.lines[kind]
     if (!lines.length) return null
     const isFixed = kind === 'fixed'
+    const showLeft = kind === 'variable'
+    const row = showLeft ? 'tr four' : 'tr'
     return (
       <section className="card">
         <h3>{KIND_LABEL[kind]}</h3>
         <div className="tbl">
-          <div className="tr th">
+          <div className={`${row} th`}>
             <span>{kind === 'income' ? 'מקור הכנסה' : 'קטגוריה'}</span>
             <span>{cols[0]}</span>
             <span>{cols[1]}</span>
+            {showLeft && <span>נשאר</span>}
           </div>
           {lines.map((l: Line) => {
             const b = budgetRow(l.cat.id)
             const pct = b?.budget_mode === 'percent' ? ` (${b.budget_percent}%)` : ''
             return (
-              <div key={l.cat.id} className="tr click" onClick={() => onEdit({ category_id: l.cat.id })}>
+              <div key={l.cat.id} className={`${row} click`} onClick={() => onEdit({ category_id: l.cat.id })}>
                 <span>
                   {l.cat.name}
                   {pct && <small className="muted">{pct}</small>}
                 </span>
                 <span>{isFixed || !b ? ils(l.budget) : <EditableAmount value={Math.round(l.budget * 100) / 100} onSave={editBudget(l.cat.id)} />}</span>
                 <span className={kind !== 'income' && l.budget > 0 && l.actual > l.budget ? 'neg' : ''}>{ils(l.actual)}</span>
+                {showLeft && <span className={l.budget - l.actual < 0 ? 'neg' : 'pos'}>{ils(l.budget - l.actual)}</span>}
                 {(kind === 'variable' || kind === 'saving') && <Bar value={l.actual} max={l.budget} />}
               </div>
             )
           })}
-          <div className="tr total">
+          <div className={`${row} total`}>
             <span>סה״כ</span>
             <span>{ils(s.budgeted[kind])}</span>
             <span>{ils(s.actual[kind])}</span>
+            {showLeft && <span className={s.budgeted[kind] - s.actual[kind] < 0 ? 'neg' : 'pos'}>{ils(s.budgeted[kind] - s.actual[kind])}</span>}
           </div>
         </div>
       </section>
@@ -242,6 +247,29 @@ export default function MonthView({ month, setMonth, onEdit }: { month: string; 
               <span>{expected != null && meta.bank_actual_end != null ? ils(meta.bank_actual_end - expected) : '—'}</span>
             </div>
           </div>
+        </section>
+      )}
+
+      {s.lines.variable.some((l) => l.budget > 0 || l.actual > 0) && (
+        <section className="card left">
+          <h3>כמה נשאר בכל קטגוריה</h3>
+          {s.lines.variable
+            .filter((l) => l.budget > 0 || l.actual > 0)
+            .map((l) => {
+              const left = l.budget - l.actual
+              return (
+                <div key={l.cat.id} className="left-row click" onClick={() => onEdit({ category_id: l.cat.id })}>
+                  <div className="left-head">
+                    <span>{l.cat.name}</span>
+                    <b className={left < 0 ? 'neg' : 'pos'}>{left < 0 ? `חריגה ${ils(-left)}` : ils(left)}</b>
+                  </div>
+                  <Bar value={l.actual} max={l.budget} />
+                  <small className="muted">
+                    הוצאת {ils(l.actual)} מתוך {ils(l.budget)}
+                  </small>
+                </div>
+              )
+            })}
         </section>
       )}
 
