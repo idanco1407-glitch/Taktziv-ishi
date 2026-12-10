@@ -11,6 +11,7 @@ create index if not exists notification_log_user_idx on public.notification_log 
 
 create or replace function public.ingest_notification(p_token text, p_app text, p_title text, p_text text)
 returns text language plpgsql security definer set search_path = public as $$
+#variable_conflict use_variable
 declare
   u uuid; s text; amt numeric; m text[]; merchant text; res text; ext text; cat uuid;
 begin
@@ -44,7 +45,7 @@ begin
         ext := 'notif:' || current_date || ':' || md5(p_app || '|' || s);
         if merchant is not null then
           select t.category_id into cat from transactions t
-          where t.user_id = u and not t.deleted and t.status = 'confirmed' and t.category_id is not null and lower(t.merchant) = lower(ingest_notification.merchant)
+          where t.user_id = u and not t.deleted and t.status = 'confirmed' and t.category_id is not null and lower(t.merchant) = lower(merchant)
           order by t.date desc limit 1;
         end if;
         insert into transactions(id, user_id, category_id, date, month, amount, note, merchant, source, status, external_id)
