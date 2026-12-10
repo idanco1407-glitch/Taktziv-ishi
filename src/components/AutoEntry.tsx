@@ -27,6 +27,11 @@ function Copy({ text, label }: { text: string; label?: string }) {
   )
 }
 
+async function tokenHash() {
+  const { data } = await supabase.from('ingest_tokens').select('token_hash').maybeSingle()
+  return data?.token_hash ?? null
+}
+
 async function sha256hex(s: string) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
@@ -46,9 +51,20 @@ export default function AutoEntry() {
   const refresh = () =>
     void supabase
       .from('ingest_tokens')
-      .select('created_at,last_used_at')
+      .select('created_at,last_used_at,token')
       .maybeSingle()
-      .then(({ data }) => setStatus(data ?? null))
+      .then(async ({ data, error }) => {
+        if (error) return
+        setStatus(data ?? null)
+        if (data?.token) {
+          localStorage.setItem(TOKEN_KEY, data.token)
+          setToken(data.token)
+        } else if (data && localStorage.getItem(TOKEN_KEY)) {
+          // Token made on this device before it was kept on the server: store it so other devices can show it.
+          const local = localStorage.getItem(TOKEN_KEY)!
+          if ((await sha256hex(local)) === (await tokenHash())) await supabase.rpc('set_ingest_token2', { p_token: local })
+        }
+      })
   useEffect(refresh, [])
   useEffect(() => {
     void supabase
@@ -65,7 +81,7 @@ export default function AutoEntry() {
     try {
       const bytes = crypto.getRandomValues(new Uint8Array(24))
       const token = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')
-      const { error } = await supabase.rpc('set_ingest_token', { p_hash: await sha256hex(token) })
+      const { error } = await supabase.rpc('set_ingest_token2', { p_token: token })
       if (error) throw error
       localStorage.setItem(TOKEN_KEY, token)
       setToken(token)
@@ -96,9 +112,13 @@ export default function AutoEntry() {
           </small>
         </span>
         <span />
-        <button onClick={() => void connect()} disabled={busy}>
-          {status ? 'קוד חדש' : 'חיבור'}
-        </button>
+        {status && token ? (
+          <button onClick={() => setCode(code ? null : script.replace('__TOKEN__', token))}>{code ? 'סגירה' : 'הגדרה'}</button>
+        ) : (
+          <button onClick={() => void connect()} disabled={busy}>
+            {status ? 'קוד חדש' : 'חיבור'}
+          </button>
+        )}
       </div>
       {code && (
         <div className="howto">
@@ -124,6 +144,9 @@ export default function AutoEntry() {
               {copied ? 'הועתק ✓' : 'העתקת הקוד'}
             </button>
             <button onClick={() => setCode(null)}>סגירה</button>
+            <button className="link small" onClick={() => void connect()} disabled={busy}>
+              יצירת קוד חדש
+            </button>
           </div>
           <p className="muted small">הקוד כולל מפתח אישי. אל תשתף אותו. אם הוא דלף, לחץ ״קוד חדש״ והישן יפסיק לעבוד.</p>
         </div>
