@@ -181,17 +181,18 @@ export default function AutoEntry() {
                   <span>Method:</span> <Copy text="POST" />
                   <span>URL:</span> <Copy text={RPC_URL} label="…/rpc/ingest_notification" />
                 </div>
-                בלשונית <b>Headers</b> הוסף שתי שורות:
+                בלשונית <b>Header Params</b> הוסף שלוש שורות:
                 <div className="kv">
                   <span>apikey</span> <Copy text={KEY} label="sb_publishable_…" />
                   <span>Authorization</span> <Copy text={'Bearer ' + KEY} label="Bearer sb_publishable_…" />
+                  <span>Content-Type</span> <Copy text="application/json" />
                 </div>
-                בלשונית <b>Body</b> בחר <b>Form</b> (Form URL Encoded) והוסף ארבעה שדות:
+                בלשונית <b>Content Body</b> הדבק את הטקסט הזה (הקוד האישי שלך כבר בפנים):
                 <div className="kv">
-                  <span>p_token</span> <Copy text={token} label="הקוד האישי שלך" />
-                  <span>p_app</span> <span className="muted">לחיצה על ... ← App Name</span>
-                  <span>p_title</span> <span className="muted">... ← Notification Title</span>
-                  <span>p_text</span> <span className="muted">... ← Notification Text</span>
+                  <Copy
+                    text={`{"p_token":"${token}","p_app":"[not_app_name]","p_title":"[not_title]","p_text":"[notification]"}`}
+                    label='{"p_token":"…","p_app":"[not_app_name]",…}'
+                  />
                 </div>
               </li>
               <li>שמור את המאקרו. בפעם הבאה שתשלם, התשלום יופיע תוך כמה שניות תחת "ממתינות לאישור".</li>

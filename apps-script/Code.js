@@ -9,7 +9,7 @@ const APP_URL = 'https://taktziv-ishi.vercel.app';
 const LABEL = 'תקציב-נקלט';
 const QUERY =
   'newer_than:3d -label:' + LABEL + ' -category:promotions -category:social ' +
-  '("סכום כולל" OR "לתשלום" OR "סכום תשלום" OR "סה״כ" OR "סה\\"כ" OR Total OR "שולם")';
+  '("סכום כולל" OR "לתשלום" OR "סכום תשלום" OR "סה״כ" OR Total OR "שולם")';
 
 /** Run once: creates the schedules and checks mail right away. */
 function setup() {
@@ -103,6 +103,17 @@ function weeklySummary() {
     (Number(s.pending) > 0 ? '<p>יש ' + s.pending + ' תנועות שממתינות לאישור באפליקציה.</p>' : '') +
     '<p><a href="' + APP_URL + '">פתיחת האפליקציה</a></p></div>';
   MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), subject: 'תקציב אישי: סיכום שבועי', htmlBody: html, name: 'תקציב אישי' });
+}
+
+/** Debug: shows what the search finds and how each mail is read (read-only, sends nothing). */
+function debugMail() {
+  const threads = GmailApp.search(QUERY, 0, 40);
+  Logger.log('threads: ' + threads.length);
+  threads.forEach(function (t) {
+    t.getMessages().forEach(function (m) {
+      Logger.log(m.getDate().toISOString() + ' | ' + m.getSubject().slice(0, 50) + ' => ' + JSON.stringify(parseReceipt(m.getFrom(), m.getSubject(), m.getPlainBody())));
+    });
+  });
 }
 
 if (typeof module !== 'undefined') module.exports = { parseReceipt: parseReceipt };
