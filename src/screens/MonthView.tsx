@@ -41,6 +41,11 @@ export default function MonthView({ month, setMonth, onEdit }: { month: string; 
     { name: 'הלוואות וחובות', budget: s.budgeted.debt, actual: s.actual.debt },
   ]
 
+  // Until something besides the automatic fixed expenses is logged, the donut shows the plan.
+  const showPlan =
+    month >= currentMonth() && overview.some((o) => o.budget > 0) && !s.txns.some((t) => !['income', 'fixed'].includes(catById.get(t.category_id ?? '')?.kind ?? ''))
+  const slices = overview.map((o, i) => ({ name: o.name, value: showPlan ? o.budget : o.actual, color: COLORS[i] })).filter((o) => o.value > 0)
+
   const editBudget = (catId: string) => (n: number | null) => {
     const b = budgetRow(catId)
     if (b) void patch('month_budgets', b.id, { amount: n ?? 0, budget_mode: 'amount', budget_percent: null })
@@ -141,17 +146,19 @@ export default function MonthView({ month, setMonth, onEdit }: { month: string; 
           <div className="chart donut" dir="ltr">
             <ResponsiveContainer width="100%" height={180}>
               <PieChart>
-                <Pie data={overview.filter((o) => o.actual > 0)} dataKey="actual" nameKey="name" innerRadius="60%" outerRadius="95%" stroke="none" isAnimationActive={false}>
-                  {overview
-                    .map((o, i) => ({ o, i }))
-                    .filter(({ o }) => o.actual > 0)
-                    .map(({ i }) => (
-                      <Cell key={i} fill={COLORS[i]} />
-                    ))}
+                <Pie data={slices} dataKey="value" nameKey="name" innerRadius="60%" outerRadius="95%" stroke="none" isAnimationActive={false}>
+                  {slices.map((o) => (
+                    <Cell key={o.name} fill={o.color} />
+                  ))}
                 </Pie>
                 <Tooltip formatter={(v) => ils(Number(v))} />
               </PieChart>
             </ResponsiveContainer>
+            {slices.length > 0 && (
+              <p className="muted small donut-label" dir="rtl">
+                {showPlan ? 'לפי התקציב המתוכנן' : 'לפי הוצאות בפועל'}
+              </p>
+            )}
           </div>
         </div>
       </section>
