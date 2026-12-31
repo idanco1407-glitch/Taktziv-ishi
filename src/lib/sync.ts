@@ -144,6 +144,12 @@ export async function hasSynced(userId: string) {
   return !!(await kvGet(`synced:${userId}`))
 }
 
+/** Changes on this device that the server doesn't have yet. */
+export async function unsyncedCount() {
+  const counts = await Promise.all(TABLES.map((t) => db.table(t).where('dirty').equals(1).count()))
+  return counts.reduce((a, b) => a + b, 0)
+}
+
 /** Wipe local data (on sign-out). */
 export async function clearLocal() {
   await Promise.all([...TABLES.map((t) => db.table(t).clear()), db.kv.clear()])

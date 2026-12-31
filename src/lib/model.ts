@@ -1,5 +1,5 @@
 import { db } from './db'
-import { hasSynced, scheduleSync } from './sync'
+import { hasSynced, scheduleSync, syncNow } from './sync'
 import { supabase } from './supabase'
 import type { Category, Kind, MonthBudget, MonthMeta, TableName, Txn } from './types'
 
@@ -48,14 +48,42 @@ const stamp = () => ({ updated_at: new Date().toISOString(), dirty: 1 as const }
 
 export async function save<T extends { id: string }>(table: TableName, row: T) {
   await db.table(table).put({ deleted: false, ...row, ...stamp() })
+  if (table === 'transactions') await settleFuel((row as unknown as Txn).month)
   scheduleSync()
 }
 export async function patch(table: TableName, id: string, changes: Record<string, unknown>) {
   await db.table(table).update(id, { ...changes, ...stamp() })
+  if (table === 'transactions') {
+    const t = await db.transactions.get(id)
+    if (t) await settleFuel(t.month)
+  }
   scheduleSync()
 }
 export async function remove(table: TableName, id: string) {
   await patch(table, id, { deleted: true })
+}
+
+// ---------- fuel ----------
+const isFuel = (c: Category) => c.kind === 'fixed' && c.name.includes('דלק')
+
+/** A real fuel payment (not a refund, not one still waiting for approval) recorded in this month. */
+async function hasRealPayment(categoryId: string, month: string) {
+  const n = await db.transactions
+    .where('month')
+    .equals(month)
+    .filter((t) => t.category_id === categoryId && !t.deleted && t.status === 'confirmed' && t.source !== 'fixed' && t.amount > 0)
+    .count()
+  return n > 0
+}
+
+/** Fuel is logged automatically on its day; once a real payment is recorded, the automatic entry goes away. */
+async function settleFuel(month: string) {
+  for (const c of await db.categories.filter((c) => !c.deleted && isFuel(c)).toArray()) {
+    const auto = await db.transactions.where('external_id').equals(`fixed:${c.id}:${month}`).first()
+    if (!auto || auto.deleted || auto.category_id !== c.id || !(await hasRealPayment(c.id, month))) continue
+    await db.transactions.update(auto.id, { deleted: true, ...stamp() })
+    scheduleSync()
+  }
 }
 
 // ---------- category helpers ----------
@@ -73,10 +101,13 @@ export async function ensureMonth(month: string) {
   // Never create month rows before this device has the account's data, or a new
   // device could overwrite budgets that already exist on the server.
   if (!(await hasSynced(userId))) return
+  const metaId = await stableId(userId, `mm:${month}`)
+  // First time this device sees the month: get what other devices already did in it,
+  // so an automatic entry that was replaced there is not created again here.
+  if (!(await db.month_meta.get(metaId))) await syncNow()
   const cats = (await db.categories.toArray()).filter((c) => !c.archived && activeIn(c, month))
   const now = currentMonth()
   const today = todayISO()
-  const metaId = await stableId(userId, `mm:${month}`)
   // Fixed expenses are logged in the current month, and in a past month only the first
   // time it is opened. A month that already exists keeps what you set (e.g. a paused gym).
   const logFixed = month === now || (month < now && !(await db.month_meta.get(metaId)))
@@ -105,6 +136,7 @@ export async function ensureMonth(month: string) {
       const ext = `fixed:${c.id}:${month}`
       const id = await stableId(userId, ext)
       if (await db.transactions.get(id)) continue
+      if (isFuel(c) && (await hasRealPayment(c.id, month))) continue
       const t: Txn = {
         id,
         category_id: c.id,
@@ -136,6 +168,7 @@ export async function ensureMonth(month: string) {
     }
     await save('month_meta', meta)
   }
+  if (month === now) await settleFuel(month)
 }
 
 /** Apply a category's new default to this month and every later month already opened. */
