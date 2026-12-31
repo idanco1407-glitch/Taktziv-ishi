@@ -15,6 +15,7 @@ import {
   setPin,
 } from '../lib/lock'
 import { CategoryLists } from '../components/CategoryEditor'
+import ChangePassword from '../components/ChangePassword'
 import AutoEntry from '../components/AutoEntry'
 import { disableNotify, enableNotify, notifyEnabled, notifySupported, showNotification } from '../lib/notify'
 
@@ -170,6 +171,7 @@ export default function Settings() {
             התנתקות
           </button>
         </div>
+        <ChangePassword email={email} />
       </section>
     </div>
   )
