@@ -52,7 +52,7 @@ export default function App() {
 
   if (session === undefined) return <div className="splash">תקציב אישי</div>
   if (!session) return <Login />
-  if (locked) return <LockScreen onUnlock={() => { setLocked(false); void syncNow() }} />
+  if (locked) return <LockScreen onUnlock={() => { setLocked(false); void syncNow() }} onForgot={() => setLocked(false)} />
 
   return (
     <div className="app">
