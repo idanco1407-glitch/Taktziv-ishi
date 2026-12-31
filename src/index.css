@@ -101,6 +101,7 @@ main { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
 .overview { display: grid; grid-template-columns: 1fr; gap: 8px; }
 @media (min-width: 620px) { .overview { grid-template-columns: 1.4fr 1fr; align-items: center; } }
 .chart { width: 100%; }
+.donut-label { text-align: center; margin: 4px 0 0; }
 
 .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; }
 .chips button { white-space: nowrap; font-size: 13px; padding: 5px 12px; border-radius: 20px; }
